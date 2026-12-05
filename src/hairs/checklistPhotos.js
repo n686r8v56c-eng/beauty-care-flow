@@ -1,6 +1,7 @@
+import { watchAccountTransaction } from '../accountSync.js';
 const NAME='hairs-checklist-photos-v1';
 function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(NAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function run(method,key,value){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('photos',method==='get'?'readonly':'readwrite');const req=method==='put'?tx.objectStore('photos').put(value,key):tx.objectStore('photos')[method](key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error)})}finally{db.close()}}
+async function run(method,key,value){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=watchAccountTransaction(db.transaction('photos',method==='get'?'readonly':'readwrite'));const req=method==='put'?tx.objectStore('photos').put(value,key):tx.objectStore('photos')[method](key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error)})}finally{db.close()}}
 export const photoKey=(userId,boardId,itemId='cover')=>JSON.stringify([userId,boardId,itemId]);
 export const getChecklistPhoto=key=>run('get',key);
 export const saveChecklistPhoto=(key,blob)=>run('put',key,blob);
