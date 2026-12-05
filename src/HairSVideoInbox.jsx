@@ -1,10 +1,9 @@
-import { watchAccountTransaction } from './accountSync.js';
 import React,{useEffect,useState} from 'react';
 import {Link2,Plus,Trash2,ExternalLink,Copy} from 'lucide-react';
 import './HairSVideoInbox.css';
 const DB='beauty-hairs-v1',STORE='records';
 const open=()=>new Promise((ok,fail)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)});
-async function run(mode,fn){const db=await open();try{return await new Promise((ok,fail)=>{const tx=watchAccountTransaction(db.transaction(STORE,mode)),r=fn(tx.objectStore(STORE));r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);tx.onerror=()=>fail(tx.error)})}finally{db.close()}}
+async function run(mode,fn){const db=await open();try{return await new Promise((ok,fail)=>{const tx=db.transaction(STORE,mode),r=fn(tx.objectStore(STORE));r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);tx.onerror=()=>fail(tx.error)})}finally{db.close()}}
 const parse=raw=>{try{const u=new URL(String(raw).trim());if(!['https:','http:'].includes(u.protocol))return null;const host=u.hostname.toLowerCase().replace(/^www\./,'');if(host==='youtu.be'||host==='youtube.com'||host==='m.youtube.com'||host==='music.youtube.com'||host==='youtube-nocookie.com'){const id=host==='youtu.be'?u.pathname.split('/')[1]:u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1];if(/^[\w-]{11}$/.test(id||''))return {type:'youtube',url:'https://www.youtube.com/watch?v='+id,id}}if(host==='instagram.com'||host==='m.instagram.com'){if(/^\/(?:reel|p|tv)\/[\w-]+/.test(u.pathname))return {type:'instagram',url:u.origin+u.pathname}}return null}catch{return null}};
 const categories=['전체','헤어 스타일링','커트','컬러','두피·모발 관리','기타'];
 export default function HairSVideoInbox({userId}){const [rows,setRows]=useState([]),[category,setCategory]=useState('전체'),[draft,setDraft]=useState(''),[name,setName]=useState(''),[filter,setFilter]=useState(''),[error,setError]=useState(''),[playing,setPlaying]=useState('');

@@ -1,4 +1,3 @@
-import { storeAccountPreference } from './accountSync.js';
 import React,{useState,useEffect,useRef} from 'react';
 import {ChevronDown,ChevronUp,Link2,ExternalLink,Trash2,Plus,Pencil,ArrowUp,ArrowDown,RotateCcw,Download,X} from 'lucide-react';
 import './StretchingTab.css';
@@ -31,7 +30,7 @@ function readCatalog(userId){
  }catch{return null}
 }
 function cacheCatalog(userId,items){
- try{storeAccountPreference(catalogKey(userId),JSON.stringify(items))}catch{}
+ try{localStorage.setItem(catalogKey(userId),JSON.stringify(items))}catch{}
 }
 
 const key=id=>'beauty-stretch-videos-v1-'+id;
@@ -85,7 +84,7 @@ export default function StretchingTab({db,user,readOnly=false}){
    const local=mergeVideos(getLocal(userId),latestLinks.current);
    const merged=mergeVideos(server,local);
    latestLinks.current=merged;setLinks(merged);
-   try{storeAccountPreference(key(userId),JSON.stringify(merged))}catch{}
+   try{localStorage.setItem(key(userId),JSON.stringify(merged))}catch{}
    setCloud(true);
    const dirtyIds=new Set([...Object.keys(pendingSaves.current),...Object.keys(merged)]);
    pendingSaves.current={};
@@ -183,7 +182,7 @@ export default function StretchingTab({db,user,readOnly=false}){
  const alertUser=msg=>{setMessage(msg);setTimeout(()=>setMessage(''),3200)};
  const save=(id,arr)=>{
   const next={...latestLinks.current,[id]:clean(arr)};latestLinks.current=next;setLinks(next);
-  try{storeAccountPreference(key(userId),JSON.stringify(next))}catch{alertUser('브라우저 저장 공간을 확인해 줘.')}
+  try{localStorage.setItem(key(userId),JSON.stringify(next))}catch{alertUser('브라우저 저장 공간을 확인해 줘.')}
   if(!cloud){pendingSaves.current[id]=clean(arr);alertUser('기기에 저장했어. 클라우드 동기화 확인 중이야.');return;}
   if(user?.id)db.from('beauty_stretch_videos').upsert({user_id:user.id,exercise_id:id,videos:clean(arr)},{onConflict:'user_id,exercise_id'}).then(({error})=>{if(error)alertUser('기기에만 저장했어. 동기화 상태를 확인해 줘.');else alertUser('클라우드 저장 완료');});
  };

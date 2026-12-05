@@ -1,4 +1,3 @@
-import { storeAccountPreference } from './accountSync.js';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Play,Pause,SkipBack,SkipForward,RotateCcw,Check,Save,Trash2} from 'lucide-react';
 import './CareTimer.css';
@@ -48,8 +47,8 @@ export default function CareTimer({items,userId,date,checks,onCheck}){
  useEffect(()=>{if(!playing||finished||!selected)return;deadline.current=performance.now()+remaining*1000;tick.current=setInterval(()=>{const left=Math.max(0,(deadline.current-performance.now())/1000);if(left<=0){clearInterval(tick.current);tick.current=null;current.current?.()}else setRemaining(left)},100);return()=>{clearInterval(tick.current);tick.current=null}},[playing,index,finished]);
  const toggle=()=>{if(!steps.length)return;if(finished){setIndex(0);setRemaining(steps[0].seconds);setFinished(false);setPlaying(true)}else if(playing){setRemaining(Math.max(0,(deadline.current-performance.now())/1000));setPlaying(false)}else setPlaying(true)};
  const jump=n=>{setPlaying(false);setFinished(false);const pos=Math.max(0,Math.min(steps.length-1,n));setIndex(pos);setRemaining(steps[pos]?.seconds||300)};
- const updateSetting=(id,patch)=>{setSettings(v=>{const next={...v,[id]:{...v[id],...patch}};try{storeAccountPreference(key,JSON.stringify(next))}catch{}return next})};
- const persistRoutines=next=>{setRoutines(next);try{storeAccountPreference(routinesKey,JSON.stringify(next))}catch{}};
+ const updateSetting=(id,patch)=>{setSettings(v=>{const next={...v,[id]:{...v[id],...patch}};try{localStorage.setItem(key,JSON.stringify(next))}catch{}return next})};
+ const persistRoutines=next=>{setRoutines(next);try{localStorage.setItem(routinesKey,JSON.stringify(next))}catch{}};
  const chooseRoutine=id=>{
    setPlaying(false);setFinished(false);setIndex(0);
    if(!id){setSelectedRoutine('');setRoutineName('');setRoutineOrder(null);return}
@@ -58,7 +57,7 @@ export default function CareTimer({items,userId,date,checks,onCheck}){
    const selectedIds=(saved.steps||[]).map(s=>s.id);
    const configured={};
    list.forEach(item=>{configured[item.id]={enabled:selectedIds.includes(item.id),seconds:Math.max(5,Math.min(3600,Number((saved.steps||[]).find(s=>s.id===item.id)?.seconds)||300))}});
-   setSettings(configured);try{storeAccountPreference(key,JSON.stringify(configured))}catch{}
+   setSettings(configured);try{localStorage.setItem(key,JSON.stringify(configured))}catch{}
    setRoutineOrder(selectedIds.filter(id=>available.has(id)));
    setSelectedRoutine(saved.id);setRoutineName(saved.name);
    const first=(saved.steps||[]).find(s=>available.has(s.id));

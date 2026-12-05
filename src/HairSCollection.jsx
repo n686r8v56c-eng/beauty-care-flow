@@ -1,4 +1,3 @@
-import { watchAccountTransaction } from './accountSync.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Plus,Trash2,ExternalLink,ImagePlus,Check,Pencil,Search,X,LayoutGrid,List} from 'lucide-react';
 import './HairSCollection.css';
@@ -6,7 +5,7 @@ import './HairSCollection.css';
 
 const DB='beauty-hairs-v1',STORE='records';
 const open=()=>new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
-async function operate(mode,method,value){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=watchAccountTransaction(db.transaction(STORE,mode)),req=tx.objectStore(STORE)[method](...(value===undefined?[]:[value]));req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error)})}finally{db.close()}}
+async function operate(mode,method,value){const db=await open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,mode),req=tx.objectStore(STORE)[method](...(value===undefined?[]:[value]));req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error)})}finally{db.close()}}
 const canonicalize=raw=>{try{
  const u=new URL(raw.trim());if(u.protocol!=='https:')return null;
  const h=u.hostname.toLowerCase().replace(/^(www\.|m\.)/,'');
