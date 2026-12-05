@@ -1,3 +1,4 @@
+import { deleteAccountRecord, watchAccountTransaction } from './accountSync.js';
 import {createPortal} from 'react-dom';
 import HairSCollection from './HairSCollection.jsx';
 import HairSSkills from './HairSSkills.jsx';
@@ -8,8 +9,8 @@ import {Plus,Search,LayoutGrid,List,Trash2,Pin,ExternalLink,ImagePlus,Copy,Clipb
 import './HairS.css';
 const DB='beauty-hairs-v1',STORE='records';
 function open(){return new Promise((ok,fail)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)})}
-async function transact(mode,fn){const db=await open();try{return await new Promise((ok,fail)=>{const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE),r=fn(store);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);tx.onerror=()=>fail(tx.error)})}finally{db.close()}}
-const all=()=>transact('readonly',s=>s.getAll()),put=x=>transact('readwrite',s=>s.put(x)),del=id=>transact('readwrite',s=>s.delete(id));
+async function transact(mode,fn){const db=await open();try{return await new Promise((ok,fail)=>{const tx=watchAccountTransaction(db.transaction(STORE,mode)),store=tx.objectStore(STORE),r=fn(store);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);tx.onerror=()=>fail(tx.error)})}finally{db.close()}}
+const all=()=>transact('readonly',s=>s.getAll()),put=x=>transact('readwrite',s=>s.put(x)),del=id=>transact('readwrite',s=>deleteAccountRecord(s,id));
 const uuid=()=>crypto.randomUUID();
 const tagsOf=s=>[...new Set(s.split(/[,#\n]+/).map(x=>x.trim()).filter(Boolean))];
 async function compress(file){if(!file.type.startsWith('image/'))throw Error('사진 파일만 추가할 수 있어요');const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const ratio=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*ratio);canvas.height=Math.round(img.height*ratio);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return await new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('사진 처리 실패')),'image/jpeg',.78))}finally{URL.revokeObjectURL(url)}}
